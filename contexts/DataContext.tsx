@@ -272,42 +272,7 @@ export const DataProvider: React.FC<{children: ReactNode}> = ({ children }) => {
         }
     };
     
-    const handleBulkDeleteEmployees = (employeeIds: string[]) => api.apiBulkDeleteItems('employees', employeeIds);
-    const handleBulkAssignRole = (employeeIds: string[], roleName: string) => api.apiBulkUpdateItems('employees', employeeIds, { role: roleName });
 
-
-    const handleUpdateShifts = (updatedShifts: Shift[]) => api.apiUpdateAllShifts(updatedShifts, user!.companyId);
-    const handleDeleteMultipleShifts = (shiftIds: string[]) => api.apiBulkDeleteShifts(shiftIds);
-
-    const handleAddRole = async (name: string) => { await api.apiCreateItem('roles', { name, companyId: user!.companyId }) };
-    const handleUpdateRole = async (id: string, name: string) => { await api.apiUpdateItem('roles', id, { id, name, companyId: user!.companyId }) };
-    const handleDeleteRole = async (id: string) => { await api.apiDeleteItem('roles', id) };
-
-    const handleAddLocation = async (name: string, address?: string, latitude?: number, longitude?: number, radius?: number, isGeofencingEnabled?: boolean) => { await api.apiCreateItem('locations', { name, address, latitude, longitude, radius, isGeofencingEnabled, companyId: user!.companyId }) };
-    const handleUpdateLocation = async (id: string, name: string, address?: string | null, latitude?: number | null, longitude?: number | null, radius?: number | null, isGeofencingEnabled?: boolean) => { await api.apiUpdateItem('locations', id, { id, name, address, latitude, longitude, radius, isGeofencingEnabled, companyId: user!.companyId }) };
-    const handleDeleteLocation = async (id: string) => { await api.apiDeleteItem('locations', id) };
-
-    const handleAddDepartment = async (name: string) => { await api.apiCreateItem('departments', { name, companyId: user!.companyId }) };
-    const handleUpdateDepartment = async (id: string, name: string) => { await api.apiUpdateItem('departments', id, { id, name, companyId: user!.companyId }) };
-    const handleDeleteDepartment = async (id: string) => { await api.apiDeleteItem('departments', id) };
-
-    const handleAddTeam = async (teamData: Omit<Team, 'id' | 'companyId'>) => { await api.apiCreateItem('teams', { ...teamData, companyId: user!.companyId }) };
-    const handleUpdateTeam = async (team: Team) => { await api.apiUpdateItem('teams', team.id, team) };
-    const handleDeleteTeam = async (teamId: string) => { await api.apiDeleteItem('teams', teamId) };
-    
-    const handleAddAbsenceType = async (name: string, color: string) => { await api.apiCreateItem('absenceTypes', { name, color, companyId: user!.companyId }) };
-    const handleUpdateAbsenceType = async (id: string, name: string, color: string) => { await api.apiUpdateItem('absenceTypes', id, { id, name, color, companyId: user!.companyId }) };
-    const handleDeleteAbsenceType = async (id: string) => { await api.apiDeleteItem('absenceTypes', id) };
-    
-    const handleSaveAbsence = (absence: Absence) => handleSaveItem('absences', absence, !state.absences.some(a => a.id === absence.id));
-    const handleDeleteAbsence = (absenceId: string) => handleDeleteItem('absences', absenceId);
-    
-    const handleAddSpecialDayType = async (name: string, isHoliday: boolean) => { await api.apiCreateItem('specialDayTypes', { name, isHoliday, companyId: user!.companyId }) };
-    const handleUpdateSpecialDayType = async (id: string, name: string, isHoliday: boolean) => { await api.apiUpdateItem('specialDayTypes', id, { id, name, isHoliday, companyId: user!.companyId }) };
-    const handleDeleteSpecialDayType = async (id: string) => { await api.apiDeleteItem('specialDayTypes', id) };
-
-    const handleSaveSpecialDay = (specialDay: SpecialDay) => handleSaveItem('specialDays', specialDay, !state.specialDays.some(sd => sd.id === specialDay.id));
-    const handleDeleteSpecialDay = (specialDayId: string) => handleDeleteItem('specialDays', specialDayId);
 
     const handleValidateRequest = async (messageId: string) => {
         const processorName = user?.name || 'Admin';
@@ -403,13 +368,7 @@ export const DataProvider: React.FC<{children: ReactNode}> = ({ children }) => {
         }
     };
 
-    const handleAddDocumentType = async (name: string, isUnique: boolean) => { await api.apiCreateItem('documentTypes', { name, isUnique, companyId: user!.companyId }) };
-    const handleUpdateDocumentType = async (id: string, name: string, isUnique: boolean) => { await api.apiUpdateItem('documentTypes', id, { id, name, isUnique, companyId: user!.companyId }) };
-    const handleDeleteDocumentType = async (id: string) => { await api.apiDeleteItem('documentTypes', id) };
 
-    const handleSaveMeeting = (meeting: Meeting) => handleSaveItem('meetings', meeting, !state.meetings.some(m => m.id === meeting.id));
-    const handleDeleteMeeting = (meetingId: string) => handleDeleteItem('meetings', meetingId);
-    const handleDeleteMultipleMeetings = (meetingIds: string[]) => api.apiBulkDeleteItems('meetings', meetingIds);
 
     const handleDeleteHistoryItems = (items: { id: string; type: 'shifts' | 'absences' | 'meetings' }[]) => {
         const itemsToDelete = items.map(item => ({ collection: item.type, id: item.id }));
@@ -470,26 +429,7 @@ export const DataProvider: React.FC<{children: ReactNode}> = ({ children }) => {
     };
 
 
-    const value: DataContextType = { 
-        ...state, 
-        handleSaveEmployee, handleDeleteEmployee, handleSaveShift, handleDeleteShift, 
-        handleDeleteMultipleShifts, handleUpdateShifts, handleAddRole, handleUpdateRole, handleDeleteRole,
-        handleAddLocation, handleUpdateLocation, handleDeleteLocation, handleAddDepartment, handleUpdateDepartment,
-        handleDeleteDepartment, handleAddAbsenceType, handleUpdateAbsenceType, handleDeleteAbsenceType,
-        handleSaveAbsence, handleDeleteAbsence, handleAddSpecialDayType, handleUpdateSpecialDayType,
-        handleDeleteSpecialDayType, handleSaveSpecialDay, handleDeleteSpecialDay, handleValidateRequest,
-        handleRefuseRequest, handleFollowUpComplaint, handleSaveEmployeeAvailability, handleImportEmployees,
-        handleBulkAddShifts, handleBulkDeleteEmployees, handleBulkAssignRole,
-        handleSaveEmployeeDocument, handleDeleteEmployeeDocument, handleBulkCreateEmployeeDocuments,
-        handleAddDocumentType, handleUpdateDocumentType, handleDeleteDocumentType,
-        handleSaveMeeting, handleDeleteMeeting, handleDeleteMultipleMeetings,
-        handleDeleteHistoryItems,
-        handleCreateAdditionalUser, handleUpdateUser, handleDeleteUser,
-        handleAddTeam, handleUpdateTeam, handleDeleteTeam,
-        handleMarkConversationAsRead,
-        handleAddMessageGroup, handleUpdateMessageGroup, handleDeleteMessageGroup,
-        handleSendChatMessage, handleDeleteChatMessage, handleBulkDeleteChatMessages,
-    };
+   
     
     return (
         <DataContext.Provider value={value}>
