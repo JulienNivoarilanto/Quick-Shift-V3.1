@@ -1,19 +1,9 @@
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/auth';
-import 'firebase/compat/firestore';
 import 'firebase/compat/functions';
-import { User, Shift, Subscription, Payment, Plan, Employee, AbsenceType, InboxMessage, Location, Department, Role, EmployeeDocument, Meeting, Company, BusinessType, ActivitySector, MessageGroup, ChatMessage } from '../types';
+import { User, Shift, Subscription, EmployeeDocument, Meeting, Company, BusinessType, ActivitySector, MessageGroup, ChatMessage } from '../types';
 
-// --- FIREBASE CONFIGURATION ---
-const firebaseConfig = {
-  apiKey: "AIzaSyDOCAb--VSErBg345Y_jFe12345EXAMPLE",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  storageBucket: "your-project-id.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:a1b2c3d4e5f6a1b2c3d4e5",
-  measurementId: "G-XXXXXXXXXX"
-};
+
 
 
 // --- INITIALIZATION ---
@@ -31,9 +21,7 @@ const firestoreTimestampToDate = (data: any): any => {
     }
     if (typeof data === 'object') {
         for (const key in data) {
-            if (data[key] instanceof firebase.firestore.Timestamp) {
-                data[key] = data[key].toDate();
-            } else if (typeof data[key] === 'object') {
+            if (data[key] instanceof firebase.firestore.Timesta
                 firestoreTimestampToDate(data[key]);
             }
         }
@@ -85,9 +73,6 @@ export const apiLogin = async (email: string, pass: string): Promise<LoginResult
 export const apiLoginWithGoogle = async (): Promise<{ success: boolean }> => {
     try {
         const provider = new firebase.auth.GoogleAuthProvider();
-        const result = await auth.signInWithPopup(provider);
-        const firebaseUser = result.user;
-        const isNewUser = result.additionalUserInfo?.isNewUser;
 
         if (isNewUser && firebaseUser) {
             await db.runTransaction(async (transaction) => {
@@ -102,7 +87,6 @@ export const apiLoginWithGoogle = async (): Promise<{ success: boolean }> => {
                 const newUser: Omit<User, 'id'> = {
                     name: firebaseUser.displayName || 'New User',
                     email: firebaseUser.email!,
-                    plan: 'Gratuit',
                     avatarUrl: firebaseUser.photoURL,
                     businessType: 'Company',
                     companyName: companyName,
@@ -120,14 +104,6 @@ export const apiLoginWithGoogle = async (): Promise<{ success: boolean }> => {
                     userId: firebaseUser.uid,
                     companyId: companyRef.id,
                     plan: 'Gratuit',
-                    status: 'active',
-                    startDate: now,
-                    nextPaymentDate: nextPaymentDate,
-                    renewalDate: nextPaymentDate
-                };
-                transaction.set(subscriptionRef, newSubscription);
-            });
-        }
         return { success: true };
     } catch (error) {
         console.error("Google Sign-In error:", error);
@@ -161,22 +137,7 @@ export const apiCreateStripeCheckoutSession = async (data: CheckoutSessionData) 
         }
     } catch (error) {
         console.error("Error creating Stripe checkout session:", error);
-        throw error;
-    }
-};
-
-export const apiCreateStripePortalSession = async (userId: string, email: string) => {
-    const createPortal = functions.httpsCallable('createStripePortalSession');
-    try {
-        const result = await createPortal({ userId, email });
-        console.log("Full response from createStripePortalSession function:", result);
-        const responseData = result.data as any;
-        // Check for common URL property names for portal session
-        const url = responseData.url || responseData.portalUrl || responseData.checkoutUrl; 
-        if (url) {
-            window.location.href = url;
-        } else {
-            console.error("Cloud function response data did not contain a URL property.", responseData);
+        throw error;URL property.", responseData);
             throw new Error("Cloud function did not return a URL.");
         }
     } catch (error) {
@@ -219,9 +180,6 @@ export const apiRegister = async (userData: Omit<User, 'id' | 'avatarUrl' | 'isV
                 userId: firebaseUser.uid,
                 companyId: companyRef.id,
                 plan: userData.plan,
-                status: 'active',
-                startDate: now,
-                nextPaymentDate: nextPaymentDate,
                 renewalDate: nextPaymentDate
             };
             transaction.set(subscriptionRef, newSubscription);
@@ -318,9 +276,7 @@ export const getUserData = async (userId: string): Promise<{ user: User, subscri
             subscription = docWithId(subSnapshot.docs[0]) as Subscription;
 
             // Fetch payment history for this subscription
-            const paymentQuery = db.collection('payments').where('subscriptionId', '==', subscription.id);
-            const paymentSnapshot = await paymentQuery.get();
-            paymentHistory = paymentSnapshot.docs.map(doc => docWithId(doc) as Payment);
+            const paymentQuery = db.collection('payments').where('subscriptionId', '==', subscription.
             paymentHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         }
     }
@@ -414,8 +370,6 @@ export const apiGetMobileData = async (employeeId: string, companyId: string): P
         const shiftsQuery = db.collection('shifts').where('companyId', '==', companyId).where('employeeId', '==', employeeId).where('startTime', '>=', today).where('startTime', '<=', twoWeeksFromNow);
         const meetingsAsParticipantQuery = db.collection('meetings').where('companyId', '==', companyId).where('participantIds', 'array-contains', employeeId);
         const meetingsAsOrganizerQuery = db.collection('meetings').where('companyId', '==', companyId).where('organizerId', '==', employeeId);
-        const absenceTypesQuery = db.collection('absenceTypes').where('companyId', '==', companyId);
-        const locationsQuery = db.collection('locations').where('companyId', '==', companyId);
         const departmentsQuery = db.collection('departments').where('companyId', '==', companyId);
         const inboxMessagesQuery = db.collection('inboxMessages').where('companyId', '==', companyId).where('employeeId', '==', employeeId);
         const allEmployeesQuery = db.collection('employees').where('companyId', '==', companyId);
@@ -432,8 +386,6 @@ export const apiGetMobileData = async (employeeId: string, companyId: string): P
             locationsSnapshot, 
             departmentsSnapshot, 
             inboxMessagesSnapshot, 
-            meetingsAsParticipantSnapshot,
-            meetingsAsOrganizerSnapshot,
             allEmployeesSnapshot,
             messageGroupsSnapshot
         ] = await Promise.all([
@@ -596,8 +548,6 @@ export const apiBulkDeleteItems = (collectionName: string, itemIds: string[]) =>
 export const apiBulkDeleteMixedItems = (items: {collection: string, id: string}[]) => {
     const batch = db.batch();
     items.forEach(item => {
-        const docRef = db.collection(item.collection).doc(item.id);
-        batch.delete(docRef);
     });
     return batch.commit();
 };
@@ -637,9 +587,6 @@ export const apiBulkCreateEmployees = async (employees: Array<Omit<Employee, 'id
     const newEmployeeDocs: any[] = [];
     const employeesCollection = db.collection('employees');
     employees.forEach(empData => {
-        const docRef = employeesCollection.doc();
-        const newEmployee = { ...empData, companyId, id: docRef.id };
-        batch.set(docRef, { ...empData, companyId });
         newEmployeeDocs.push(newEmployee);
     });
     await batch.commit();
@@ -663,12 +610,6 @@ export const apiBulkCreateEmployeeDocuments = async (documents: Array<Omit<Emplo
 
 export const apiBulkCreateShifts = async (shifts: Array<Omit<Shift, 'id' | 'companyId'>>, companyId: string): Promise<Shift[]> => {
     const batch = db.batch();
-    const shiftsCollection = db.collection('shifts');
-    const newDocRefs = shifts.map(() => shiftsCollection.doc());
-
-    shifts.forEach((shiftData, index) => {
-        const dataToSave = { ...shiftData, companyId };
-        batch.set(newDocRefs[index], dataToSave);
     });
 
     await batch.commit();
