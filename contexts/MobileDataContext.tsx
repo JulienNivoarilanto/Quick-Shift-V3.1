@@ -32,10 +32,6 @@ export const MobileDataProvider: React.FC<{ children: ReactNode }> = ({ children
     const [locations, setLocations] = useState<Location[]>([]);
     const [departments, setDepartments] = useState<Department[]>([]);
     const [inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
-    const [meetings, setMeetings] = useState<Meeting[]>([]);
-    const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
-    const [users, setUsers] = useState<User[]>([]);
-    const [messageGroups, setMessageGroups] = useState<MessageGroup[]>([]);
     const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -87,26 +83,7 @@ export const MobileDataProvider: React.FC<{ children: ReactNode }> = ({ children
         }
     };
 
-    const sendChatMessage = async (messageData: Omit<ChatMessage, 'id' | 'companyId' | 'timestamp' | 'readBy' | 'senderId' | 'senderName' | 'senderAvatarUrl'>): Promise<boolean> => {
-        if (!employee) return false;
-        try {
-            const messageToSend = {
-                ...messageData,
-                senderId: employee.id,
-                senderName: employee.name,
-                senderAvatarUrl: employee.avatarUrl,
-                timestamp: new Date(),
-                readBy: [employee.id],
-                companyId: employee.companyId
-            };
-            const newMsg = await api.apiCreateItem<ChatMessage>('chatMessages', messageToSend);
-            setChatMessages(prev => [...prev, newMsg]);
-            return true;
-        } catch (error) {
-            console.error("Failed to send chat message", error);
-            return false;
-        }
-    };
+    
 
     const updateShift = async (updatedShift: Shift) => {
         if (!employee) return;
@@ -177,11 +154,4 @@ export const MobileDataProvider: React.FC<{ children: ReactNode }> = ({ children
     );
 };
 
-
-export const useMobileData = (): MobileDataContextType => {
-    const context = useContext(MobileDataContext);
-    if (context === undefined) {
-        throw new Error('useMobileData must be used within a MobileDataProvider');
-    }
-    return context;
 };
