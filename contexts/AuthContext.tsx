@@ -10,12 +10,6 @@ export interface Permissions {
   // Feature access (combination of plan and role)
   canAccessDashboard: boolean;
   canAccessSchedule: boolean;
-  canAccessSettings: boolean;
-  canAccessEmployees: boolean;
-  canAccessReferencing: boolean;
-  canAccessHistory: boolean;
-  canAccessTimeClock: boolean;
-  canAccessMessaging: boolean;
   canManageSubscription: boolean;
   canManageUsers: boolean;
 
@@ -34,9 +28,6 @@ interface AuthContextType {
   user: User | null;
   isCompanyOwner: boolean;
   subscription: Subscription | null;
-  paymentHistory: Payment[];
-  permissions: Permissions;
-  isAuthLoading: boolean;
   login: (email: string, pass: string) => Promise<LoginResult>;
   loginWithGoogle: () => Promise<{ success: boolean }>;
   logout: () => void;
@@ -52,7 +43,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
+ 
   const [paymentHistory, setPaymentHistory] = useState<Payment[]>([]);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isCompanyOwner, setIsCompanyOwner] = useState<boolean>(false);
@@ -77,9 +68,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     setIsCompanyOwner(companyData?.ownerId === userData.user.id);
 
                 } else {
-                    setUser(null);
-                    setSubscription(null);
-                    setPaymentHistory([]);
                     setIsCompanyOwner(false);
                 }
             } catch (error) {
@@ -122,8 +110,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (userRole === 'Admin') {
         return {
             ...basePermissions,
-            canAccessDashboard: planLimits.allowsDashboard,
-            canAccessSchedule: true,
             canAccessSettings: true,
             canAccessEmployees: true,
             canAccessReferencing: true,
@@ -161,9 +147,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         canAccessReferencing: true,
         canAccessHistory: true,
         canAccessTimeClock: planLimits.allowsTimeClock,
-        canAccessMessaging: planLimits.canAccessMessaging,
-        canManageSubscription: false,
-        canManageUsers: false,
     };
 }, [user]);
 
@@ -189,22 +172,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return result;
   };
   
-  const verifyUser = (email: string) => {
-      // In a real app, this would trigger an API call to resend verification.
-      console.log(`Verification requested for ${email}`);
-      // Consider implementing api.resendVerificationEmail(email);
-  };
 
-  const updateUser = async (updatedData: Partial<User>) => {
-      if (!user) return;
-      try {
-        const updatedUser = await api.apiUpdateUser(user.id, updatedData);
-        setUser(updatedUser);
-      } catch (error) {
-        console.error("Failed to update user:", error);
-        throw error;
-      }
-  };
   
   const changePassword = async (currentPassword: string, newPassword: string): Promise<{ success: boolean; messageKey: string }> => {
     if (!user) {
@@ -218,13 +186,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const reauthenticate = async (password: string): Promise<{ success: boolean }> => {
-    return await api.apiReauthenticate(password);
-  };
 
-  const value = { 
-    user, permissions, login, logout, register, updateUser, verifyUser, changePassword, reauthenticate,
-    subscription, paymentHistory, isAuthLoading, forgotPassword, loginWithGoogle, isCompanyOwner
-  };
+
 
   return (
     <AuthContext.Provider value={value}>
@@ -234,8 +197,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 };
 
 export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
